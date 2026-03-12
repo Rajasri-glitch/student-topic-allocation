@@ -3,6 +3,11 @@ import pandas as pd
 import random
 import matplotlib.pyplot as plt
 import pickle
+import streamlit as st
+
+st.set_page_config(page_title="Student Topic Allocation", layout="wide")
+
+st.title("Student Topic Allocation using Greedy Algorithm")
 
 students = ["A", "B", "C", "D", "E"]
 topics = ["AI", "Robotics", "ML"]
@@ -81,13 +86,7 @@ def random_allocation(students, topics):
 # -----------------------------
 def count_unassigned(allocation):
 
-    count = 0
-
-    for topic in allocation.values():
-        if topic is None:
-            count += 1
-
-    return count
+    return list(allocation.values()).count(None)
 
 
 # -----------------------------
@@ -164,25 +163,36 @@ for i in range(100):
     random_unassigned.append(count_unassigned(r_result))
 
 
-print("Greedy Avg Score:", np.mean(greedy_scores))
-print("Random Avg Score:", np.mean(random_scores))
+# -----------------------------
+# Metrics Display
+# -----------------------------
+col1, col2 = st.columns(2)
 
-print("Greedy Avg Unassigned:", np.mean(greedy_unassigned))
-print("Random Avg Unassigned:", np.mean(random_unassigned))
+col1.metric("Greedy Avg Score", round(np.mean(greedy_scores),2))
+col2.metric("Random Avg Score", round(np.mean(random_scores),2))
+
+col3, col4 = st.columns(2)
+
+col3.metric("Greedy Avg Unassigned", round(np.mean(greedy_unassigned),2))
+col4.metric("Random Avg Unassigned", round(np.mean(random_unassigned),2))
 
 
 # -----------------------------
 # Histogram Comparison
 # -----------------------------
-plt.hist(greedy_scores, bins=10, alpha=0.6, label="Greedy")
-plt.hist(random_scores, bins=10, alpha=0.6, label="Random")
+st.subheader("Algorithm Performance Comparison")
 
-plt.legend()
-plt.title("Algorithm Performance Comparison")
-plt.xlabel("Satisfaction Score")
-plt.ylabel("Frequency")
+fig, ax = plt.subplots()
 
-plt.show()
+ax.hist(greedy_scores, bins=10, alpha=0.6, label="Greedy")
+ax.hist(random_scores, bins=10, alpha=0.6, label="Random")
+
+ax.legend()
+ax.set_title("Satisfaction Score Distribution")
+ax.set_xlabel("Score")
+ax.set_ylabel("Frequency")
+
+st.pyplot(fig)
 
 
 # -----------------------------
@@ -191,30 +201,34 @@ plt.show()
 final_result = greedy_allocation(students, topics, preferences)
 
 avg_sat = average_satisfaction(final_result, preferences)
-print("Average Satisfaction:", avg_sat)
-
 unassigned = count_unassigned(final_result)
-print("Unassigned Agents:", unassigned)
+
+st.subheader("Final Allocation Results")
+
+st.write("Average Satisfaction:", avg_sat)
+st.write("Unassigned Students:", unassigned)
 
 dist = preference_distribution(final_result, preferences)
 
-print("Preference Distribution:", dist)
+st.write("Preference Distribution:", dist)
 
 
 # -----------------------------
 # Bar Chart
 # -----------------------------
-plt.bar(list(dist.keys()), list(dist.values()))
+fig2, ax2 = plt.subplots()
 
-plt.title("Preference Rank Distribution")
-plt.xlabel("Preference Level")
-plt.ylabel("Number of Students")
+ax2.bar(list(dist.keys()), list(dist.values()))
 
-plt.show()
+ax2.set_title("Preference Rank Distribution")
+ax2.set_xlabel("Preference Level")
+ax2.set_ylabel("Number of Students")
+
+st.pyplot(fig2)
 
 
 # -----------------------------
-# Save Model / Results
+# Save Model
 # -----------------------------
 model_data = {
     "students": students,
@@ -226,4 +240,4 @@ model_data = {
 with open("greedy_allocation_model.pkl", "wb") as f:
     pickle.dump(model_data, f)
 
-print("Model saved as greedy_allocation_model.pkl")
+st.success("Model saved as greedy_allocation_model.pkl")
